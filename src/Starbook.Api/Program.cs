@@ -22,6 +22,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var dataPath = Path.GetFullPath(builder.Configuration["DataPath"] ?? "data", builder.Environment.ContentRootPath);
 builder.Services.AddSingleton(await SpaceStore.OpenAsync(dataPath));
+builder.Services.AddSingleton(await TodoStore.OpenAsync(dataPath));
 builder.Services.AddSingleton<StartPage>();
 builder.Services.AddSingleton(new ImageStore(dataPath));
 builder.Services.AddTransient<MissingIcons>(); // IconFetcher is a typed HttpClient: transient
@@ -82,11 +83,11 @@ app.MapGet("/", (SpaceStore store) => Results.Redirect($"/spaces/{store.FirstSlu
 app.MapGet("/s/{slug}", (string slug) => Results.Redirect($"/spaces/{Uri.EscapeDataString(slug)}", permanent: true));
 
 // The tab segment is resolved by the page itself; an unknown tab shows the first one.
-app.MapGet("/spaces/{slug}/{tab?}", (string slug, SpaceStore store, StartPage page, HttpContext http) =>
+app.MapGet("/spaces/{slug}/{tab?}", (string slug, SpaceStore store, TodoStore todos, StartPage page, HttpContext http) =>
 {
     if (store.Get(slug) is not { } space) return Results.NotFound();
     http.Response.Headers.CacheControl = "no-cache";
-    return page.Render(new StartPageData(space, store.List()));
+    return page.Render(new StartPageData(space, store.List(), todos.Get(slug)));
 });
 
 var api = app.MapGroup("/api/spaces");
@@ -124,8 +125,41 @@ api.MapPost("/", async (CreateSpaceRequest request, SpaceStore store, Cancellati
         : Results.Conflict(new ErrorResponse($"Space '{request.Slug}' already exists."));
 });
 
-api.MapDelete("/{slug}", async (string slug, SpaceStore store, CancellationToken ct) =>
-    await store.DeleteAsync(slug, ct) ? Results.NoContent() : Results.NotFound());
+api.MapDelete("/{slug}", async (string slug, SpaceStore store, TodoStore todos, CancellationToken ct) =>
+{
+    if (!await store.DeleteAsync(slug, ct)) return Results.NotFound();
+    await todos.DeleteAsync(slug, ct);
+    return Results.NoContent();
+});
+
+// The to-do list of a space. Every change answers with the whole list, so a client simply adopts it.
+var todoApi = api.MapGroup("/{slug}/todos");
+
+todoApi.MapGet("/", (string slug, SpaceStore store, TodoStore todos) =>
+    store.Get(slug) is null ? Results.NotFound() : Results.Ok(todos.Get(slug)));
+
+todoApi.MapPost("/", async (string slug, NewTodoRequest request, SpaceStore store, TodoStore todos, CancellationToken ct) =>
+{
+    if (store.Get(slug) is null) return Results.NotFound();
+    if (TodoStore.CleanText(request.Text) is not { } text)
+        return Results.BadRequest(new ErrorResponse($"A to-do needs text, at most {TodoStore.MaxTextLength} characters."));
+    return Results.Ok(await todos.AddAsync(slug, text, request.Urgent, ct));
+});
+
+todoApi.MapPatch("/{id}", async (string slug, string id, TodoPatch patch, SpaceStore store, TodoStore todos, CancellationToken ct) =>
+{
+    if (store.Get(slug) is null) return Results.NotFound();
+    if (patch.Text is not null)
+    {
+        if (TodoStore.CleanText(patch.Text) is not { } text)
+            return Results.BadRequest(new ErrorResponse($"A to-do needs text, at most {TodoStore.MaxTextLength} characters."));
+        patch = patch with { Text = text };
+    }
+    return await todos.UpdateAsync(slug, id, patch, ct) is { } list ? Results.Ok(list) : Results.NotFound();
+});
+
+todoApi.MapDelete("/{id}", async (string slug, string id, SpaceStore store, TodoStore todos, CancellationToken ct) =>
+    store.Get(slug) is not null && await todos.RemoveAsync(slug, id, ct) is { } list ? Results.Ok(list) : Results.NotFound());
 
 app.MapPost("/api/icons", async (IconRequest request, IconFetcher icons, HttpContext http) =>
 {

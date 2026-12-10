@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
-
 namespace Starbook.Api;
 
 public enum SaveStatus { Saved, NotFound, Conflict }
@@ -40,7 +37,7 @@ public sealed class SpaceStore
         var spaces = new Dictionary<string, Space>(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(_spacesDir, "*.json"))
         {
-            var space = await ReadAsync(file, FileJsonContext.Default.Space, ct)
+            var space = await JsonFile.ReadAsync(file, FileJsonContext.Default.Space, ct)
                 ?? throw new InvalidDataException($"Empty space file: {file}");
             var slug = Path.GetFileNameWithoutExtension(file);
             if (space.Slug != slug)
@@ -49,7 +46,7 @@ public sealed class SpaceStore
         }
 
         var stored = File.Exists(_indexPath)
-            ? (await ReadAsync(_indexPath, FileJsonContext.Default.SpaceIndex, ct))?.Order ?? []
+            ? (await JsonFile.ReadAsync(_indexPath, FileJsonContext.Default.SpaceIndex, ct))?.Order ?? []
             : [];
         // Keep the stored order for known spaces, then append any space file the index does not list.
         var order = stored.Where(spaces.ContainsKey).Distinct()
@@ -62,7 +59,7 @@ public sealed class SpaceStore
         if (spaces.Count == 0)
             await CreateAsync("personal", "Personal", ct);
         else if (!order.SequenceEqual(stored))
-            await WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
+            await JsonFile.WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
     }
 
     public IReadOnlyList<SpaceSummary> List()
@@ -131,7 +128,7 @@ public sealed class SpaceStore
             await WriteSpaceAsync(space, ct);
 
             var order = new List<string>(_order) { slug };
-            await WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
+            await JsonFile.WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
 
             _spaces = new Dictionary<string, Space>(_spaces, StringComparer.Ordinal) { [slug] = space };
             _order = order;
@@ -155,8 +152,8 @@ public sealed class SpaceStore
             if (!_spaces.ContainsKey(slug)) return false;
 
             var order = _order.Where(s => s != slug).ToList();
-            await WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
-            File.Move(SpacePath(slug), $"{SpacePath(slug)}.deleted-{DateTime.UtcNow:yyyyMMddHHmmss}");
+            await JsonFile.WriteAsync(_indexPath, new SpaceIndex(order), FileJsonContext.Default.SpaceIndex, ct);
+            JsonFile.Retire(SpacePath(slug));
 
             var spaces = new Dictionary<string, Space>(_spaces, StringComparer.Ordinal);
             spaces.Remove(slug);
@@ -173,33 +170,7 @@ public sealed class SpaceStore
     private string SpacePath(string slug) => Path.Combine(_spacesDir, slug + ".json");
 
     private Task WriteSpaceAsync(Space space, CancellationToken ct) =>
-        WriteAsync(SpacePath(space.Slug), space, FileJsonContext.Default.Space, ct);
-
-    private static async Task<T?> ReadAsync<T>(string path, JsonTypeInfo<T> type, CancellationToken ct)
-    {
-        await using var stream = File.OpenRead(path);
-        return await JsonSerializer.DeserializeAsync(stream, type, ct);
-    }
-
-    /// <summary>Write to a temp file in the same folder, then rename over the target: never a half-written file.</summary>
-    private static async Task WriteAsync<T>(string path, T value, JsonTypeInfo<T> type, CancellationToken ct)
-    {
-        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                             4096, FileOptions.WriteThrough))
-            {
-                await JsonSerializer.SerializeAsync(stream, value, type, ct);
-            }
-            File.Move(temp, path, overwrite: true);
-        }
-        catch
-        {
-            File.Delete(temp);
-            throw;
-        }
-    }
+        JsonFile.WriteAsync(SpacePath(space.Slug), space, FileJsonContext.Default.Space, ct);
 
     private static string NewId(string prefix) => $"{prefix}_{Guid.NewGuid().ToString("N")[..8]}";
 }

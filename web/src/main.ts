@@ -17,6 +17,7 @@ import {
 import { openColorDialog } from './color-dialog';
 import { openImportDialog } from './import-dialog';
 import { wireSearch } from './search';
+import { wireTodos } from './todos';
 import { applyTheme } from './theme';
 import { openTileDialog } from './tile-dialog';
 import type { Section, Space, SpaceSummary, StartPageData, Tab, Tile } from './types';
@@ -534,7 +535,8 @@ async function loadData(): Promise<StartPageData | null> {
     if (list[0]) location.replace(`/spaces/${list[0].slug}`);
     return null;
   }
-  return { space: await api.getSpace(decodeURIComponent(slug)), spaces: list };
+  const space = await api.getSpace(decodeURIComponent(slug));
+  return { space, spaces: list, todos: await api.getTodos(space.slug) };
 }
 
 function wireSwitcher(): void {
@@ -567,5 +569,6 @@ if (data) {
   });
   wireSwitcher();
   wireSearch({ getSpace: () => space, isEditing: () => editing, editTile });
+  wireTodos(space.slug, data.todos);
   render();
 }

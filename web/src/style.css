@@ -999,3 +999,402 @@ section.drop-after {
 .swatch.selected {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
 }
+
+/* ---- To-do list --------------------------------------------------------------------------------------------- */
+
+:root {
+  /*
+   * Wide enough that its left edge falls one bar gap left of the search box: the search box and the To do button
+   * then sit over the panel with the same 22px margin on both sides as the bar's own right padding.
+   * 22 bar padding + ~104 button + 28 bar gap + 190 search + 22.
+   */
+  --todo-width: 366px;
+}
+
+/* Line icons drawn on a 24-unit grid in the current text colour. */
+.todo-icon,
+.todo-close svg,
+.todo-add svg,
+.todo-done-toggle svg,
+.todo-flag svg,
+.todo-delete svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  align-self: center;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  border-color: var(--border);
+  background: transparent;
+}
+
+.todo-toggle .todo-icon {
+  color: var(--accent);
+}
+
+.todo-toggle:hover,
+.todo-toggle.active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.todo-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.todo-count.urgent {
+  color: #fff;
+  background: var(--danger);
+}
+
+.todo-count[hidden] {
+  display: none;
+}
+
+/* Below the bar, along the right edge. On a wide screen the tiles make room for it; on a narrow one it overlays. */
+.todo-panel {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--todo-width);
+  padding: 18px 22px;
+  background: var(--bar-bg);
+  border-left: 1px solid var(--border);
+  box-shadow: -2px 0 14px #00000017;
+  backdrop-filter: blur(6px);
+}
+
+.todo-panel[hidden] {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .todos-open main {
+    width: auto;
+    margin-left: clamp(24px, 6vw, 96px);
+    margin-right: calc(var(--todo-width) + clamp(24px, 3vw, 48px));
+  }
+}
+
+@media (max-width: 999px) {
+  .todo-panel {
+    width: min(var(--todo-width), 100vw);
+    box-shadow: -12px 0 32px var(--shadow-color);
+  }
+}
+
+.todo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.todo-head h2 {
+  margin: 0;
+}
+
+.todo-close,
+.todo-add,
+.todo-flag,
+.todo-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  color: var(--dim);
+  border-color: transparent;
+  background: transparent;
+}
+
+.todo-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+
+.todo-close:hover {
+  color: var(--text);
+}
+
+.todo-form {
+  display: flex;
+  gap: 8px;
+}
+
+.todo-form input,
+.todo-edit {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.todo-form input {
+  padding: 8px 12px;
+}
+
+.todo-form input::placeholder {
+  color: var(--comment);
+}
+
+.todo-form input:focus,
+.todo-edit:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.todo-add {
+  width: 36px;
+  height: 36px;
+  align-self: center;
+  border-radius: 50%;
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.todo-add:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.todo-add svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The open and completed lists scroll together, under the fixed head and input. */
+.todo-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 14px -4px 0;
+  padding: 0 4px;
+  overflow-y: auto;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-list[hidden] {
+  display: none;
+}
+
+.todo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.todo:hover {
+  background: var(--hover);
+}
+
+/* A straight red strip along the left, clipped by the card's rounded corners: an inset shadow would bend into a "(". */
+.todo.urgent {
+  position: relative;
+  overflow: hidden;
+}
+
+.todo.urgent::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--danger);
+}
+
+.todo.urgent .todo-text {
+  font-weight: 700;
+}
+
+/* A rounded box that tints on hover and fills with the accent when done. */
+.todo input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  border: 1.5px solid var(--dim);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.todo input[type='checkbox']:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.todo input[type='checkbox']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.todo input[type='checkbox']:checked::before {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.todo input[type='checkbox']:focus-visible {
+  outline-offset: 2px;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo .todo-edit {
+  padding: 1px 6px;
+}
+
+.todo.done {
+  background: transparent;
+}
+
+.todo.done .todo-text {
+  color: var(--comment);
+  text-decoration: line-through;
+}
+
+.todo-age {
+  flex: none;
+  padding-top: 1px;
+  font-size: 11px;
+  color: var(--comment);
+}
+
+/* Only on hover or keyboard focus. Hidden, they take no room, so the age sits at the right edge on every row; an
+ * urgent row is already marked by its red edge. */
+.todo-actions {
+  display: none;
+  flex: none;
+}
+
+.todo:hover .todo-actions,
+.todo:focus-within .todo-actions {
+  display: flex;
+}
+
+.todo-flag,
+.todo-delete {
+  width: 18px;
+  height: 20px;
+  border: 0;
+}
+
+.todo-flag:hover,
+.todo-delete:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.todo-flag.on {
+  color: var(--danger);
+}
+
+/* An urgent item's flag is filled. */
+.todo-flag.on svg {
+  fill: currentColor;
+}
+
+.todo-delete:hover {
+  color: var(--danger);
+}
+
+.todo-empty {
+  padding: 10px 12px;
+  color: var(--dim);
+}
+
+.todo-done {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.todo-done[hidden] {
+  display: none;
+}
+
+.todo-done-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: var(--dim);
+  border: 0;
+  background: transparent;
+}
+
+.todo-done-toggle:hover {
+  color: var(--text);
+  background: transparent;
+}
+
+.todo-done-toggle svg {
+  transition: transform 120ms ease;
+}
+
+.todo-done-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* Touch screens have no hover: keep the row buttons visible. */
+@media (hover: none) {
+  .todo-actions {
+    display: flex;
+  }
+}

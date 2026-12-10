@@ -1,4 +1,4 @@
-import type { Space, SpaceSummary } from './types';
+import type { Space, SpaceSummary, TodoItem, TodoPatch } from './types';
 
 export type SaveOutcome =
   | { kind: 'saved'; space: Space }
@@ -25,6 +25,11 @@ async function json<T>(response: Response): Promise<T> {
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
+
+function todosUrl(slug: string, id?: string): string {
+  const base = `/api/spaces/${encodeURIComponent(slug)}/todos`;
+  return id ? `${base}/${encodeURIComponent(id)}` : base;
+}
 
 export const api = {
   listSpaces: async () => json<SpaceSummary[]>(await fetch('/api/spaces')),
@@ -62,6 +67,16 @@ export const api = {
 
   searchLogos: async (query: string) =>
     (await json<{ id: string }[]>(await fetch(`/api/logos?q=${encodeURIComponent(query)}`))).map((l) => l.id),
+
+  getTodos: async (slug: string) => json<TodoItem[]>(await fetch(todosUrl(slug))),
+
+  addTodo: async (slug: string, text: string, urgent: boolean) =>
+    json<TodoItem[]>(await fetch(todosUrl(slug), { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ text, urgent }) })),
+
+  updateTodo: async (slug: string, id: string, patch: TodoPatch) =>
+    json<TodoItem[]>(await fetch(todosUrl(slug, id), { method: 'PATCH', headers: jsonHeaders, body: JSON.stringify(patch) })),
+
+  deleteTodo: async (slug: string, id: string) => json<TodoItem[]>(await fetch(todosUrl(slug, id), { method: 'DELETE' })),
 
   uploadImage: async (image: Blob) =>
     (await json<{ image: string }>(await fetch('/api/images', { method: 'POST', body: image }))).image,

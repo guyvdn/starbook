@@ -34,10 +34,47 @@
         />
         <div id="search-results" class="search-results" role="listbox" hidden></div>
       </div>
+      <!-- Opens the to-do list; shows how many are open even while the list is hidden. "t" toggles it. -->
+      <button id="todo-toggle" class="todo-toggle" type="button" aria-controls="todo-panel" aria-expanded="false">
+        <svg class="todo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 7h8M12 14h8M5 19h.01M12 19h8" /></svg>
+        To do <span id="todo-count" class="todo-count" hidden></span>
+      </button>
       <!-- Shown only in edit mode; editing is started from the space menu. -->
       <button id="edit-toggle" class="edit-toggle" type="button">Done</button>
     </header>
     <main id="content"></main>
+    <aside id="todo-panel" class="todo-panel" aria-label="To-do list" hidden>
+      <div class="todo-head">
+        <h2>To do</h2>
+        <button id="todo-close" class="todo-close" type="button" title="Hide the to-do list ( t )" aria-label="Hide the to-do list">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <form id="todo-form" class="todo-form">
+        <input
+          id="todo-input"
+          type="text"
+          maxlength="500"
+          placeholder="Add a new task…"
+          title="Enter adds it, Shift+Enter adds it as urgent"
+          aria-label="New task"
+          autocomplete="off"
+        />
+        <button class="todo-add" type="submit" title="Add" aria-label="Add">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </form>
+      <div class="todo-scroll">
+        <ul id="todo-list" class="todo-list"></ul>
+        <div id="todo-done" class="todo-done" hidden>
+          <button id="todo-done-toggle" class="todo-done-toggle" type="button" aria-controls="todo-done-list" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <span id="todo-done-label">Completed tasks</span>
+          </button>
+          <ul id="todo-done-list" class="todo-list" hidden></ul>
+        </div>
+      </div>
+    </aside>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <!--space-data-->
   </body>

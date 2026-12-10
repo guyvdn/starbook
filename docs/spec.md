@@ -29,6 +29,7 @@ erDiagram
     TAB ||--|{ SECTION : contains
     SECTION ||--o{ TILE : contains
     TILE }o--o| IMAGE : shows
+    SPACE ||--o{ TODO : "to-do list"
 ```
 
 | Entity | Fields | Notes |
@@ -38,6 +39,7 @@ erDiagram
 | Section | `id`, `title`, `tiles[]` | A titled block of tiles within a tab. `title` may be `null`. |
 | Tile | `id`, `title`, `url`, `image` | `image` is an image reference or `null`. |
 | Image | content hash + extension | Stored once, shared by any tile that references it. |
+| Todo | `id`, `text`, `urgent`, `createdAt`, `doneAt?` | One list per space, in its own file. `doneAt` is absent while the item is open. See [To-do list](#to-do-list). |
 
 **Sections are optional in practice.** Every tab has at least one section, but a tab whose only section has no
 title renders as a plain grid of tiles, with no heading. A small tab stays flat; a large one can be split into
@@ -82,6 +84,7 @@ queries become requirements; migrating is a one-off import.
 data/
   spaces.json            # space order and names
   spaces/<slug>.json     # one file per space
+  todos/<slug>.json      # the space's to-do list; absent until the first item
   images/<sha256>.<ext>  # content-addressed, immutable
 ```
 
@@ -122,6 +125,8 @@ flowchart LR
 | `POST` | `/api/spaces/{slug}/missing-icons` | Fetch icons for every tile without an image (6 at a time) and save them onto the latest version. |
 | `POST` | `/api/icons` | Fetch the best icon and the page title for a URL; store the icon, return both. |
 | `POST` | `/api/images` | Upload or paste a custom image (raw body, max 1 MB), store it, return the image reference. |
+| `GET` · `POST` | `/api/spaces/{slug}/todos` | The space's to-do list / add an item (`text`, `urgent`). |
+| `PATCH` · `DELETE` | `/api/spaces/{slug}/todos/{id}` | Change an item (any of `text`, `urgent`, `done`) / remove it. Every to-do call answers with the whole list. |
 | `GET` | `/img/{hash}.{ext}` | Serve an image, cached as immutable, with `nosniff` and a sandboxing CSP so an SVG opened directly cannot run script. |
 
 ## Images
@@ -191,6 +196,26 @@ timeout, a response size cap, and an image content-type check. Fetching LAN addr
 - Saves go through `PUT /api/spaces/{slug}`; on `409` the page reloads the space and tells the user.
   Changes apply locally at once and are saved in the background; rapid edits coalesce into one save.
 - Space rename, create and delete live in the space switcher, in edit mode only.
+
+## To-do list
+
+A plain to-do list per space, in a panel on the right of the page. It works outside edit mode.
+
+- **To do**, at the right of the header, opens and closes it; so does `t` from anywhere. The button shows how many items
+  are open, red when one is urgent, also while the list is hidden. Whether the panel is open is remembered **per
+  browser** (`localStorage`), so a profile used for screen sharing keeps it hidden. On a wide screen the tiles make room
+  for it; below 1000px it overlays them.
+- An item is a line of text (at most 500 characters, whitespace collapsed) and a checkbox. Enter or `+` adds it,
+  Shift+Enter adds it as **urgent**; the flag on a row toggles urgent, the bin deletes, a double-click edits the text.
+- **Order:** urgent items first, then the rest, oldest first within each, so an old item does not sink out of sight.
+  There is no manual reordering. Each row shows its age (`Today`, `3d`, `5w`, then a date); hovering shows when it was
+  added and done.
+- **Done items** are hidden by default, under a collapsed "Completed tasks (n)" at the bottom; expanding it (remembered
+  per browser) lists them struck through, most recently done first. Unticking one reopens it.
+- **Stored apart from the space**, in `data/todos/<slug>.json`, with per-item endpoints and no version. Ticking an
+  item off often, from several devices, must not bump the space's version and turn a tile edit open elsewhere into a
+  `409`. The list is embedded in the start page like the space, and refetched when a tab that was left open becomes
+  visible again. Deleting a space renames its to-do file along with the space file.
 
 ## Import from Speed Dial 2
 

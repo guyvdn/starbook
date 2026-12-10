@@ -33,7 +33,24 @@ export interface SpaceSummary {
   name: string;
 }
 
+export interface TodoItem {
+  id: string;
+  text: string;
+  urgent: boolean;
+  /** ISO 8601. */
+  createdAt: string;
+  /** ISO 8601; absent while the item is still to do. */
+  doneAt?: string | null;
+}
+
+export interface TodoPatch {
+  text?: string;
+  urgent?: boolean;
+  done?: boolean;
+}
+
 export interface StartPageData {
   space: Space;
   spaces: SpaceSummary[];
+  todos: TodoItem[];
 }
