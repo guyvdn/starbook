@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Starbook",
+  "version": "1.0.0",
+  "description": "Opens your Starbook space on every new tab.",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "permissions": ["storage"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "starbook-newtab@starbook",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    },
+    "gecko_android": { "strict_min_version": "142.0" }
+  }
+}

@@ -10,6 +10,7 @@ See [docs/spec.md](docs/spec.md) for the design.
 |---|---|
 | `src/Starbook.Api` | ASP.NET Core minimal API, .NET 10, Native AOT. Serves the page, the API and the images. |
 | `web` | Plain TypeScript frontend, built by Vite into `src/Starbook.Api/wwwroot`. |
+| `extension` | Chrome/Edge/Firefox extension (Manifest V3) that shows a space on every new tab. |
 | `tests/Starbook.Api.Tests` | xUnit v3 tests for storage and validation. |
 | `data` | Runtime data in development. Never committed. |
 
@@ -46,11 +47,29 @@ STARBOOK_PORT=8080 docker compose up -d --build
 
 ## Open Starbook on every new tab
 
-Chrome and Edge don't let you set a custom new tab page in their settings, so use an extension. Our
-recommendation: **[Custom New Tab URL](https://chromewebstore.google.com/detail/custom-new-tab/lfjnnkckddkopjfgmbcpdiolnmfobflj)**.
-Install it, set its URL to your Starbook space, and tick its option to focus the address bar on new tabs. That
-way you can type a search or paste a URL straight away. Extensions that simply redirect the tab leave the
-address bar unfocused, and Chrome gives extensions no way to put the focus back.
+Chrome and Edge have no setting for a custom new tab page, so Starbook ships its own small extension in
+[extension](extension). It overrides the new tab with a page that shows your space in a full-window frame. That
+is not a redirect, so Chrome keeps the focus in the address bar and you can type a search or paste a URL straight
+away.
 
-In Edge, first enable **Allow extensions from other stores** at `edge://extensions`, then confirm the override
-when you open a new tab.
+1. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.
+2. **Load unpacked**, and pick the `extension` folder of this repo.
+3. The extension's settings page opens. Enter your space URL, for example `https://<host>/spaces/personal`, and
+   save. The URL is stored in the browser profile (and synced if you are signed in), so each profile gets its own
+   space and the host never lives in this repo.
+
+Limits: browsers do not let extensions override the new tab in incognito or InPrivate windows. Chrome may ask
+once to confirm the override. Update the extension by pulling the repo and pressing reload on its card.
+
+### Firefox
+
+Same extension, different manifest (Firefox needs an extension ID). Build it with `node extension/package-firefox.mjs`,
+which writes `artifacts/starbook-firefox`.
+
+- **Try it:** open `about:debugging#/runtime/this-firefox`, **Load Temporary Add-on**, and pick
+  `artifacts/starbook-firefox/manifest.json`. It is removed when Firefox closes.
+- **Keep it:** release and beta Firefox only install signed extensions. Sign it as *unlisted* (self-distributed)
+  on addons.mozilla.org, for example `npx web-ext sign --channel=unlisted --source-dir artifacts/starbook-firefox
+  --api-key=... --api-secret=...`, then open the signed `.xpi`. Firefox Developer Edition and Nightly can skip
+  signing with `xpinstall.signatures.required` set to `false` in `about:config`.
+- Tested on desktop Firefox: the address bar is focused on a new tab, as in Chrome.

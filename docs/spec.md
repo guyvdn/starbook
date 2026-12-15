@@ -18,8 +18,8 @@ features that went unused.
 - Page screenshots as thumbnails.
 - One tile shared across spaces. A tile needed in two spaces is duplicated.
 - Multiple users, accounts or sharing.
-- A browser extension of our own. The new tab is pointed at a space URL with an existing
-  "custom new tab URL" extension (see [Open questions](#open-questions)).
+- Bundling the app into the browser extension. The extension is a thin shell: it overrides the new tab and
+  frames a space URL, so the server stays the single source of data and the page.
 
 ## Model
 
@@ -235,7 +235,18 @@ edit mode. It runs in the browser against the normal API, so the server needs no
 - Importing twice adds the tabs twice.
 - The export file is read from outside the repo and is never committed.
 
-## Open questions
+## Browser extension
 
-- Which "custom new tab URL" extension for Edge to use — chosen on security: minimal permissions, open source,
-  maintained.
+`extension/` is a Manifest V3 extension for Chrome, Edge and Firefox that overrides the new tab page. It holds one
+full-window iframe pointing at the space URL stored in `chrome.storage.sync` (set on its options page, so the
+private host never enters the repo). It replaces the earlier "custom new tab URL" third-party extensions:
+
+- **Address bar focus.** Chrome focuses the address bar on every new tab and keeps it there for an override page.
+  A redirect (`tabs.update`) loses it, which is why the iframe is used instead of navigating.
+- **No permissions** beyond `storage`; no host permissions, no content scripts.
+- The server sets no `X-Frame-Options` or CSP `frame-ancestors`, so the page can be framed. Adding either would
+  break the extension.
+- Incognito/InPrivate windows cannot be overridden by any extension.
+- **Firefox** shares the pages and scripts; `manifest.firefox.json` adds the required `gecko.id` and
+  `data_collection_permissions`, and `package-firefox.mjs` assembles it. It is a separate manifest because Chrome
+  warns about the Firefox-only key. Scripts use `globalThis.browser ?? chrome` for the storage API.

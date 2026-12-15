@@ -244,7 +244,7 @@ function renderTile(tile: Tile): HTMLElement {
     badge.style.setProperty('--letter', `var(--a${hash(hostOf(tile.url)) % 7})`);
     thumb.append(badge);
   }
-  const node = el('a', { className: 'tile', href: tile.url, title: tile.url }, thumb, el('span', { className: 'title', textContent: tile.title }));
+  const node = el('a', { className: 'tile', href: tile.url, target: '_top', title: tile.url }, thumb, el('span', { className: 'title', textContent: tile.title }));
 
   if (editing) {
     node.title = 'Click to edit, drag to move';

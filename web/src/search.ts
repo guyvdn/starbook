@@ -85,7 +85,7 @@ export function wireSearch(options: SearchOptions): void {
     }
     if (e instanceof KeyboardEvent) {
       if (e.ctrlKey || e.metaKey) window.open(hit.tile.url, '_blank', 'noopener');
-      else location.assign(hit.tile.url);
+      else window.open(hit.tile.url, '_top');
     }
   };
 
@@ -126,7 +126,7 @@ export function wireSearch(options: SearchOptions): void {
     const where = [hit.tab.title, hit.sectionTitle].filter(Boolean).join(' › ');
     const row = el(
       'a',
-      { className: 'result', id: `search-result-${index}`, href: hit.tile.url, role: 'option' },
+      { className: 'result', id: `search-result-${index}`, href: hit.tile.url, target: '_top', role: 'option' },
       thumb,
       el('span', { className: 'result-title', textContent: hit.tile.title }),
       el('span', { className: 'result-where', textContent: where }),
