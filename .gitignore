@@ -21,3 +21,4 @@ Thumbs.db
 
 # Frontend build output
 src/Starbook.Api/wwwroot/
+artifacts/

@@ -247,6 +247,11 @@ private host never enters the repo). It replaces the earlier "custom new tab URL
 - The server sets no `X-Frame-Options` or CSP `frame-ancestors`, so the page can be framed. Adding either would
   break the extension.
 - Incognito/InPrivate windows cannot be overridden by any extension.
+- **Links must leave the frame.** Sites refuse to be framed, so every link to a tile URL uses `target="_top"` (and
+  Enter in the search box uses `window.open(url, '_top')`). A new link or shortcut that opens a tile must do the
+  same, or it shows a framing error inside the extension. Links to Starbook's own pages stay in the frame.
+- The frontend is served by the server, so a frontend change reaches the extension on deploy, with no extension
+  update.
 - **Firefox** shares the pages and scripts; `manifest.firefox.json` adds the required `gecko.id` and
   `data_collection_permissions`, and `package-firefox.mjs` assembles it. It is a separate manifest because Chrome
   warns about the Firefox-only key. Scripts use `globalThis.browser ?? chrome` for the storage API.

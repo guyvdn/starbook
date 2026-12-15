@@ -59,7 +59,8 @@ away.
    space and the host never lives in this repo.
 
 Limits: browsers do not let extensions override the new tab in incognito or InPrivate windows. Chrome may ask
-once to confirm the override. Update the extension by pulling the repo and pressing reload on its card.
+once to confirm the override. Update the extension by pulling the repo and pressing reload on its card. Changes to the page itself need no
+extension update: the server delivers it.
 
 ### Firefox
 
@@ -73,3 +74,8 @@ which writes `artifacts/starbook-firefox`.
   --api-key=... --api-secret=...`, then open the signed `.xpi`. Firefox Developer Edition and Nightly can skip
   signing with `xpinstall.signatures.required` set to `false` in `about:config`.
 - Tested on desktop Firefox: the address bar is focused on a new tab, as in Chrome.
+- A signed `.xpi` stays installed but does not update itself. To release a change to the extension (not to the
+  page, which the server delivers), raise `version` in **both** `manifest.json` and `manifest.firefox.json`,
+  rebuild, and sign again: AMO rejects a version it has already seen. Open the new `.xpi` over the old one.
+  Credentials are an API key and secret from <https://addons.mozilla.org/developers/addon/api/key/>; keep them
+  out of the repo.
